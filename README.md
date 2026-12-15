@@ -6,9 +6,14 @@
 簡易的なノートマップ機能あり<BR>
 <BR>
 <BR>
+**CLAPプラグインファイル配置場所**<BR>
+Windows: `%USERPROFILE%\AppData\Local\Programs\Common\CLAP` または `C:\Program Files\Common Files\CLAP`<BR>
+Mac: `/Users/<UserName>/Library/Audio/Plug-Ins/CLAP` または `/Library/Audio/Plug-Ins/CLAP`<BR>
+<BR>
+
 初回起動時は SETTING ボタンから ToontrackのDrum MidiのPathを指定する必要あり。<BR>
-Windows: <インストールパス>\EZdrummer\Midi<BR>
-Mac: /Library/Application Support/EZDrummer/Midi<BR>
+Windows: `<インストールパス>\EZdrummer\Midi`<BR>
+Mac: `/Library/Application Support/EZDrummer/Midi`<BR>
 <BR>
 
 ##### メモ
@@ -22,9 +27,14 @@ A CLAP plugin primarily for referencing/playing Toontrack Drum Midi data.<BR>
 Also capable of referencing/playing standard Drum Midi data.<BR>
 <BR>
 <BR>
+**CLAP plugin file location**<BR>
+Windows: `%USERPROFILE%\AppData\Local\Programs\Common\CLAP` or `C:\Program Files\Common Files\CLAP`<BR>
+Mac: `/Users/<UserName>/Library/Audio/Plug-Ins/CLAP` or `/Library/Audio/Plug-Ins/CLAP`<BR>
+<BR>
 Upon first launch, you must specify the path to Toontrack's Drum Midi via the SETTING button. <BR>
-Windows: <Installation Path>\EZdrummer\Midi<BR>
-Mac: /Library/Application Support/EZDrummer/Midi<BR>
+Windows: `<Installation Path>\EZdrummer\Midi`<BR>
+Mac: `/Library/Application Support/EZDrummer/Midi`<BR>
+<BR>
 
 ##### Memo
 Created this because I wanted to use and leverage Toontrack Drum Midi data when I switched my primary drum plugin to something else (MeldaProduction MDRummer).<BR>
