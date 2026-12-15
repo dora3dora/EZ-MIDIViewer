@@ -2389,7 +2389,7 @@ static void testSettings() {
          "a whole path is recognised as one");
    CHECK(!pathIsAbsolute(L"MIDI\\a.mid") && !pathIsAbsolute(L"a.mid"), "and a relative one is not");
    CHECK(pathInsideFolder(L"D:\\MIDI\\kit\\a.mid", L"D:/MIDI/"),
-         "a pattern stands inside the folder it was walked from ('%ls')");
+         "a pattern stands inside the folder it was walked from ('%ls')", L"D:\\MIDI\\kit\\a.mid");
    CHECK(!pathInsideFolder(L"D:\\MIDI2\\a.mid", L"D:\\MIDI"),
          "a folder that merely starts the same way is not its parent");
    {
@@ -4475,7 +4475,6 @@ int main(int argc, char **argv) {
       pointers.push_back(const_cast<LPWSTR>(w.c_str()));
    wchar_t **wargv = pointers.empty() ? nullptr : pointers.data();
    wargc           = int(pointers.size());
-   const bool      owns_wargv = false;
 #endif
    if (wargc > 1)
       g_root = ezPathFromDesktop(wargv[1]); // a shell hands `/` between the parts

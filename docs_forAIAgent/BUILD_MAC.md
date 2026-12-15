@@ -107,6 +107,8 @@ macOS 固有の既知フォルダ（`~/Library/Application Support`）も同じ�
 | パス区切りは**プログラム内部では常に `\`**、POSIX へ渡す直前で `/` にする | 共通コードの leaf／join／比較が `\` 前提。外から入るパス（ argv、host の `init(plugin_path)`、NSOpenPanel、ドラッグ、`EZMV_SETTINGS`）は `ezPathFromDesktop()` で正規化する。Cocoa 側の `ezWideOfNSString` / `ezWideOfUtf8` は変換済み |
 | `std::wstring` は **BMP の中だけ**保証 | Windows は UTF-16、macOS は UTF-32。フォルダ名に絵文字（補助文字）を入れると引き継げない |
 | Objective-C++ は **non-ARC**（`alloc` / `release` を手で） | CMake は `-fobjc-arc` を付けない。付けると二重解放になる |
+| `BOOL` の型を自作しない（`src/port/apple/win32_base.h` が objc.h と同じ形に合わせる） | macOS の SDK は arm64 では `bool`、それ以外では `signed char` として `BOOL` を**すでに**定義している。`typedef int BOOL;` は再定義エラーになり、また .cpp（共通コード）と .mm（port）で **mangled name がずれてリンク不能**になる |
+| 座標は `NSView` の `convertPoint:toView:/fromView:` ⇔ `NSWindow` の `convertPointToScreen:/FromScreen:` で組み合わせて読む | `convertRectToScreen:` は **NSWindow のメソッド**（NSView には無い）。EzMvView は `isFlipped = YES` なので view 内は top-left = Win32 の client座標、screen 座標だけ上下を反転する |
 | OS の語彙（`HWND`・`GetFileAttributesW`・`GetPrivateProfileStringW` …）は `src/port` 経由で使う | `src/core`・`src/plugin`・`src/gui` に `<windows.h>` を直接 include しない（していない。`scripts/dev_linux_syntax.sh` がそれを保証する） |
 | ホスト要望の窓 api 名はデスクごとに切り替える | `CLAP_WINDOW_API_WIN32` ⇔ `CLAP_WINDOW_API_COCOA` |
 

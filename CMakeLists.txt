@@ -209,5 +209,13 @@ endif()
 
 enable_testing()
 if(EZMV_BUILD_TESTS)
-   add_test(NAME midi_selftest COMMAND tmselftest ${CMAKE_SOURCE_DIR}/mididata)
+   # tmselftest walks a library of MIDI files. That library is not in the repository (it is the
+   # Toontrack folder, or a folder of one's own), so the check is only registered when the files
+   # are actually here - a plain clone then has a ctest run that says "the checks I could run".
+   if(EXISTS ${CMAKE_SOURCE_DIR}/mididata)
+      add_test(NAME midi_selftest COMMAND tmselftest ${CMAKE_SOURCE_DIR}/mididata)
+   else()
+      message(STATUS "no mididata/ here: midi_selftest is not registered "
+                     "(build-*/bin/tmselftest <a folder of .mid> runs it anyway)")
+   endif()
 endif()

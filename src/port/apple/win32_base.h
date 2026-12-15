@@ -42,7 +42,17 @@ typedef WCHAR     *LPWSTR;
 typedef const WCHAR *LPCWSTR;
 typedef void      *LPVOID;
 typedef const void *LPCVOID;
-typedef int        BOOL;
+// BOOL is not this project's to invent on a Mac: objc.h already hands out that name, as a
+// `bool` on Apple Silicon and as a `signed char` elsewhere. The stand-in keeps that very
+// shape - a BOOL function declared here (a .cpp of the shared code) and answered in a .mm
+// of the port has to reach the linker under one name, or the plug-in will not link.
+#if defined(__OBJC__)
+#include <objc/objc.h> // the BOOL of the runtime this file is compiled for
+#elif defined(__arm64__) || defined(__aarch64__)
+typedef bool       BOOL;
+#else
+typedef signed char BOOL;
+#endif
 typedef uintptr_t  WPARAM;
 typedef intptr_t   LPARAM;
 typedef intptr_t   LRESULT;

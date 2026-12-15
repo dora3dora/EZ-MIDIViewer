@@ -95,11 +95,12 @@ ls -1 "$bin" | sed 's/^/   /'
 
 # ---- the checks -------------------------------------------------------------
 if [ "$run_test" = 1 ]; then
-   if [ -d mididata ]; then
+   if [ -d "$root/mididata" ]; then
       "$bin/tmselftest" "$root/mididata"
    else
-      echo "mididata/ is not here: tmselftest needs the library to walk" >&2
-      "$bin/tmselftest"
+      # tmselftest walks a library of MIDI files, and that library is not in the repository.
+      # It can be pointed at one of its own:  build-mac/bin/tmselftest "<a folder of .mid>"
+      echo "tmselftest skipped: no mididata/ here (the port checks below need none)" >&2
    fi
    if [ -x "$bin/tmportcheck" ]; then
       "$bin/tmportcheck"

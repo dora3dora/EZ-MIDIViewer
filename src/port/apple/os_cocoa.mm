@@ -132,6 +132,16 @@ RegisteredWindow *findWindow(HWND hwnd) {
    return nullptr;
 }
 
+// Cocoa counts the screen from its bottom left, Windows from the top left of the screen the
+// menu bar lives on. One height turns the one spelling into the other.
+CGFloat ezScreenTopEdge() {
+   const NSScreen *main = [NSScreen mainScreen];
+   if (!main)
+      return 0;
+   const NSRect f = [main frame];
+   return f.origin.y + f.size.height;
+}
+
 } // namespace
 
 void ezRegisterGuiWindow(HWND hwnd, void *view, const wchar_t *cls, BOOL visible) {
@@ -181,18 +191,29 @@ void ClientToScreen(HWND hwnd, POINT *pt) {
    RegisteredWindow *w = findWindow(hwnd);
    if (!w || !w->view || !pt)
       return;
-   const NSRect screen = [w->view convertRectToScreen:NSMakeRect(CGFloat(pt->x), CGFloat(pt->y), 1, 1)];
-   pt->x               = LONG(screen.origin.x);
-   pt->y               = LONG(NSHeight([w->view bounds]) - screen.origin.y);
+   NSWindow *win = [w->view window];
+   if (!win)
+      return;
+   // The view answers flipped (top left, like a client rect of Windows), so the point is
+   // already in the units the shared code wants: view -> window -> screen, then the flip.
+   const NSPoint in_window = [w->view convertPoint:NSMakePoint(CGFloat(pt->x), CGFloat(pt->y)) toView:nil];
+   const NSPoint on_screen = [win convertPointToScreen:in_window];
+   pt->x                   = LONG(on_screen.x);
+   pt->y                   = LONG(ezScreenTopEdge() - on_screen.y);
 }
 
 void ScreenToClient(HWND hwnd, POINT *pt) {
    RegisteredWindow *w = findWindow(hwnd);
    if (!w || !w->view || !pt)
       return;
-   const NSRect on = [w->view convertRectFromScreen:NSMakeRect(CGFloat(pt->x), CGFloat(pt->y), 1, 1)];
-   pt->x           = LONG(on.origin.x);
-   pt->y           = LONG(NSHeight([w->view bounds]) - on.origin.y);
+   NSWindow *win = [w->view window];
+   if (!win)
+      return;
+   const NSPoint in_window =
+       [win convertPointFromScreen:NSMakePoint(CGFloat(pt->x), CGFloat(ezScreenTopEdge() - CGFloat(pt->y)))];
+   const NSPoint in_view   = [w->view convertPoint:in_window fromView:nil];
+   pt->x                   = LONG(in_view.x);
+   pt->y                   = LONG(in_view.y);
 }
 
 BOOL SetFocus(HWND hwnd) {
@@ -259,11 +280,13 @@ BOOL GetCursorPos(POINT *out) {
       return FALSE;
 
    const NSPoint  p     = [NSEvent mouseLocation]; // screen, origin bottom-left
-   const NSWindow *win  = [w->view window];
-   const NSRect    scr  = [win convertRectToScreen:NSMakeRect(p.x, p.y, 1, 1)];
-   const NSRect    on   = [w->view convertRectFromScreen:scr];
-   out->x               = LONG(on.origin.x);
-   out->y               = LONG(NSHeight([w->view bounds]) - on.origin.y);
+   NSWindow      *win   = [w->view window];
+   if (!win)
+      return FALSE;
+   const NSPoint in_window = [win convertPointFromScreen:p];
+   const NSPoint in_view   = [w->view convertPoint:in_window fromView:nil];
+   out->x                  = LONG(in_view.x);
+   out->y                  = LONG(in_view.y);
    return TRUE;
 }
 
@@ -301,6 +324,7 @@ DWORD GetDoubleClickTime() {
    const NSNumber *pref = [[NSUserDefaults standardUserDefaults] objectForKey:@"ApplePressAndHoldEnabled"];
    (void)pref;
    return 500; // the interval AppKit itself settles on for a double click
+}
 
 // ---------------------------------------------------------------- the colour question
 // The Windows build opens ChooseColorW; a Mac has no such dialog, but it has a colour well
@@ -440,8 +464,8 @@ bool revealPath(const std::wstring &path, std::wstring *error) {
          *error = L"the path could not be read";
       return false;
    }
-   const NSString *parent = [full stringByDeletingLastPathComponent];
-   const BOOL      shown  = [[NSWorkspace sharedWorkspace] selectFile:full inFileViewerRootedAtPath:parent];
+   NSString *parent = [full stringByDeletingLastPathComponent];
+   const BOOL shown = [[NSWorkspace sharedWorkspace] selectFile:full inFileViewerRootedAtPath:parent];
    if (!shown && error)
       *error = L"the file manager refused to show it";
    return shown != NO;
@@ -488,5 +512,3 @@ unsigned int doubleClickMs() { return unsigned(GetDoubleClickTime()); }
 
 } // namespace os
 } // namespace tmv
-
-}

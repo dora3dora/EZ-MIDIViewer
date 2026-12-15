@@ -34,6 +34,29 @@ static std::wstring W(const char *utf8) {
    return out;
 }
 
+// The temp folder of this run is the same from one run to the next, and one of the checks
+// below counts the rows a folder scan hands back - so the files a previous run left behind
+// would be counted as if this run had made them. Cleared first, with the very calls this
+// program is here to check.
+static void wipeFolder(const std::wstring &folder) {
+   WIN32_FIND_DATAW fd;
+   HANDLE           h = FindFirstFileW((folder + L"\\*").c_str(), &fd);
+   if (h == INVALID_HANDLE_VALUE)
+      return;
+   do {
+      const std::wstring leaf(fd.cFileName);
+      if (leaf == L"." || leaf == L"..")
+         continue;
+      const std::wstring full = folder + L"\\" + leaf;
+      if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+         wipeFolder(full);
+      else
+         DeleteFileW(full.c_str());
+   } while (FindNextFileW(h, &fd));
+   FindClose(h);
+   RemoveDirectoryW(folder.c_str());
+}
+
 int main() {
    std::setvbuf(stdout, nullptr, _IONBF, 0);
    wchar_t tmp[MAX_PATH * 4] = {0};
@@ -41,6 +64,7 @@ int main() {
    CHECK(wcslen(tmp) > 0, "GetTempPathW hands a folder");
 
    const std::wstring base = std::wstring(tmp) + L"ezmv_port_check";
+   wipeFolder(base);
    SHCreateDirectoryExW(nullptr, (base + L"\\010@\u30df\u30b8").c_str(), nullptr);
    CHECK(GetFileAttributesW(base.c_str()) != INVALID_FILE_ATTRIBUTES, "the deep folder exists");
    CHECK((GetFileAttributesW((base + L"\\010@\u30df\u30b8").c_str()) & FILE_ATTRIBUTE_DIRECTORY) != 0,

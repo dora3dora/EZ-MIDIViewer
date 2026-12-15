@@ -204,7 +204,7 @@ std::string dragAskedSince(size_t mark) { return readsSince(mark); }
 std::string dragResultLine(const std::string &route, HRESULT hr, DWORD effect, DWORD loop_ms,
                            const std::string &verdict, const std::string &window, size_t format_reads) {
    char code[16];
-   std::snprintf(code, sizeof(code), "%08lx", unsigned long(hr));
+   std::snprintf(code, sizeof(code), "%08lx", static_cast<unsigned long>(hr));
    return "RESULT route=" + (route.empty() ? std::string("?") : route) + " hr=0x" + code + " effect=" +
           std::to_string(unsigned(effect)) + " loop=" + std::to_string(unsigned(loop_ms)) + "ms verdict=" +
           (verdict.empty() ? std::string("?") : verdict) + " taker=" +
@@ -391,6 +391,8 @@ bool postFileDropMessage(HWND hwnd, const std::wstring &file, POINT screen_pt, H
    return false;
 }
 
-} // namespace tmv
-
+// The last `RESULT ...` line of this process, so the plug-in's own log can repeat the
+// one line a report needs (the drag log file holds it too).
 std::string dragLastResult() { return g_last_result; }
+
+} // namespace tmv

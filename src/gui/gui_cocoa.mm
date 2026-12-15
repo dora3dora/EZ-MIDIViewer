@@ -32,7 +32,7 @@ using tmv::DropProbeCb;
 
 // The class name this window is known by in a log or a drag report (core/naming.h keeps the
 // spelling both builds share).
-static const wchar_t *const kWindowClass = kGuiWindowClass;
+static const wchar_t *const kWindowClass = tmv::kGuiWindowClass;
 
 // The pointer names of the shared cursor table -> the cursor a Mac has for it.
 static NSCursor *cursorForToken(const wchar_t *token) {
@@ -193,7 +193,7 @@ static POINT pointOfEvent(NSEvent *event, NSView *view) {
 - (void)applyCursor {
    if (!gui)
       return;
-   [[cursorForToken(gui->platformCursor()) set] set];
+   [cursorForToken(gui->platformCursor()) set];
 }
 
 // ------------------------------------------------------------------ the pointer
@@ -225,6 +225,7 @@ static POINT pointOfEvent(NSEvent *event, NSView *view) {
    if (gui)
       gui->platformMouseMove(pointOfEvent(event, self));
    [self applyCursor];
+}
 
 // The wheel of the Windows build arrives in notches (WHEEL_DELTA to the unit); a Mac gives
 // lines or, for a trackpad, pixels. Both are turned into notches here, which is what keeps
@@ -405,6 +406,15 @@ static POINT pointOfEvent(NSEvent *event, NSView *view) {
    const NSRect f = [w frame];
    return screen_pt.x >= f.origin.x && screen_pt.x <= f.origin.x + f.size.width &&
           screen_pt.y >= f.origin.y && screen_pt.y <= f.origin.y + f.size.height;
+}
+
+// What this view offers to whatever is under the pointer. A file leaves this window to be
+// copied - never moved: the library keeps its own file, and the tool has no use for a move.
+- (NSDragOperation)draggingSession:(NSDraggingSession *)aSession
+    sourceOperationMaskForDraggingContext:(NSDraggingContext)context {
+   (void)aSession;
+   (void)context;
+   return NSDragOperationCopy;
 }
 
 - (void)draggingSession:(NSDraggingSession *)sess willBeginAtPoint:(NSPoint)screenPoint {
@@ -602,7 +612,7 @@ bool Gui::setParent(void *parent) {
       EzMvView *view = [[EzMvView alloc] initWithGui:this frame:NSMakeRect(0, 0, pw, ph)];
       _hwnd          = static_cast<HWND>(view); // this retain is given back in destroy()
       [outer addSubview:view];
-      ezRegisterGuiWindow(_hwnd, view, kGuiWindowClass, TRUE);
+      ezRegisterGuiWindow(_hwnd, view, kWindowClass, TRUE);
    } else {
       EzMvView *view = static_cast<EzMvView *>(_hwnd);
       [outer addSubview:view];
@@ -644,19 +654,20 @@ bool Gui::show() {
       uint32_t w = 0, h = 0;
       getSize(&w, &h);
       NSView *outer = _parent ? static_cast<NSView *>(_parent) : nil;
+      (void)outer; // the owner of a floating window is only its owner, never its container
       NSWindow *win = [[NSWindow alloc]
          initWithContentRect:NSMakeRect(0, 0, double(w), double(h))
                    styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
                               | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable)
                      backing:NSBackingStoreBuffered
                        defer:NO];
-   [win setReleasedWhenClosed:NO];
+      [win setReleasedWhenClosed:NO];
       [win setTitle:ezNSStringOfPath(_title.empty() ? std::wstring(kToolNameWide) : _title)];
       EzMvView *view = [[EzMvView alloc] initWithGui:this frame:NSMakeRect(0, 0, w, h)];
       [[win contentView] addSubview:view];
       _hwnd     = static_cast<HWND>(view);
       _platform = static_cast<void *>(win);
-      ezRegisterGuiWindow(_hwnd, view, kGuiWindowClass, TRUE);
+      ezRegisterGuiWindow(_hwnd, view, kWindowClass, TRUE);
       [win center];
    }
    if (!_hwnd)
